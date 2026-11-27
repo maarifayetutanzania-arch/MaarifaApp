@@ -19,20 +19,34 @@ interface TeacherDecisionRequest {
 export const adminApproveTeacher = functions.onCall(async (request) => {
   await assertIsAdmin(request.auth?.uid);
   const { teacherId } = request.data as TeacherDecisionRequest;
-  await db.collection(COLLECTIONS.TEACHERS).doc(teacherId).update({
+  const batch = db.batch();
+  batch.update(db.collection(COLLECTIONS.TEACHERS).doc(teacherId), {
     verificationStatus: "VERIFIED",
     verificationNotes: "",
   });
+  batch.set(db.collection(COLLECTIONS.USERS).doc(teacherId), {
+    isVerifiedTeacher: true,
+    teacherVerificationStatus: "VERIFIED",
+    updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  await batch.commit();
   return { ok: true };
 });
 
 export const adminRejectTeacher = functions.onCall(async (request) => {
   await assertIsAdmin(request.auth?.uid);
   const { teacherId, notes } = request.data as TeacherDecisionRequest;
-  await db.collection(COLLECTIONS.TEACHERS).doc(teacherId).update({
+  const batch = db.batch();
+  batch.update(db.collection(COLLECTIONS.TEACHERS).doc(teacherId), {
     verificationStatus: "REJECTED",
     verificationNotes: notes ?? "",
   });
+  batch.set(db.collection(COLLECTIONS.USERS).doc(teacherId), {
+    isVerifiedTeacher: false,
+    teacherVerificationStatus: "REJECTED",
+    updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  await batch.commit();
   return { ok: true };
 });
 

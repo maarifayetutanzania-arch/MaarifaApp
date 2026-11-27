@@ -4,18 +4,13 @@ import android.app.Activity
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MarkEmailUnread
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.maarifa.app.data.model.UserRole
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,102 +42,7 @@ fun RegisterScreen(
         }
     }
 
-    if (state.isAwaitingEmailVerification) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.MarkEmailUnread,
-                contentDescription = null,
-                modifier = Modifier.size(80.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "Thibitisha Barua Pepe Yako",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Tumetuma barua pepe ya uhakiki kwenda:\n$email\n\nTafadhali fungua barua pepe yako na ubonyeze kiungo (link) cha uhakiki kisha ubonyeze kitufe hapa chini kuendelea.",
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            state.errorMessage?.let { err ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = err,
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            state.successMessage?.let { msg ->
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = msg,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Button(
-                onClick = {
-                    val roleToPass = selectedRole
-                    authViewModel.verifyAndCompleteRegistration(
-                        fullName = fullName,
-                        phoneNumber = phoneNumber,
-                        email = email,
-                        role = roleToPass,
-                        region = region,
-                        schoolName = schoolName.ifBlank { null },
-                        formClass = if (roleToPass == UserRole.STUDENT) formClass else null,
-                        onSuccess = { 
-                            onRegisterSuccess(roleToPass) 
-                        }
-                    )
-                },
-                enabled = !state.isSubmitting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-            ) {
-                if (state.isSubmitting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = MaterialTheme.colorScheme.onPrimary
-                    )
-                } else {
-                    Text("Nimeshathibitisha")
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            TextButton(
-                onClick = { authViewModel.resendVerificationEmail() },
-                enabled = !state.isSubmitting
-            ) {
-                Text("Hujapata barua pepe? Tuma tena")
-            }
-        }
-    } else {
-        Column(
+    Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(16.dp)
@@ -286,7 +186,17 @@ fun RegisterScreen(
             Button(
                 onClick = {
                     if (email.isNotBlank() && password.isNotBlank()) {
-                        authViewModel.registerWithEmail(email, password)
+                        authViewModel.registerWithEmail(
+                            email = email.trim(),
+                            password = password,
+                            fullName = fullName.trim(),
+                            phoneNumber = phoneNumber.trim(),
+                            role = selectedRole,
+                            region = region.trim(),
+                            schoolName = schoolName.ifBlank { null },
+                            formClass = if (selectedRole == UserRole.STUDENT) formClass else null,
+                            onSuccess = onRegisterSuccess
+                        )
                     } else if (phoneNumber.isNotBlank() && context is Activity) {
                         authViewModel.requestOtp(context, phoneNumber)
                     }
@@ -305,7 +215,6 @@ fun RegisterScreen(
 
             TextButton(onClick = onNavigateToLogin) {
                 Text("Tayari una akaunti? Ingia hapa")
-            }
         }
     }
 }

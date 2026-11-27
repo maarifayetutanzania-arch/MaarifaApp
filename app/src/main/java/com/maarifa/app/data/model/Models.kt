@@ -20,6 +20,14 @@ data class User(
     var schoolName: String? = null,
     var formClass: String = FormClass.FORM_1.name,
     var status: String = AccountStatus.ACTIVE.name,
+    var isPremium: Boolean = false,
+    var premiumExpiresAt: Date? = null,
+    var isVerifiedTeacher: Boolean = false,
+    var teacherVerificationStatus: String = if (role == UserRole.TEACHER.name) {
+        TeacherVerificationStatus.PENDING.name
+    } else {
+        "NOT_APPLICABLE"
+    },
     var fcmToken: String? = null,
     @ServerTimestamp var createdAt: Date? = null
 ) {

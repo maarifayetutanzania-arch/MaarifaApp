@@ -143,6 +143,38 @@ this is enforced twice.
 queue), Subscriptions (read-only payment log), Payouts (review → approve → mark paid,
 matching PRD 8.8/14 — admin reviews the auto-generated split, never computes it by hand).
 
+## 5. Registration and verified-teacher chat
+
+Email/password registration creates the Firebase Auth account, signs the user in, and
+creates their profile immediately; no email-verification link or email OTP is required.
+Teacher registration is still pending admin review. The Admin Dashboard approve/reject
+callables update both `teachers/{userId}.verificationStatus` and the matching user
+verification fields.
+
+The chat data contract is:
+
+- `users/{userId}` stores `role`, `status`, `isPremium`, `premiumExpiresAt`,
+  `isVerifiedTeacher`, and `teacherVerificationStatus` alongside normal profile data.
+  New students start with `isPremium: false`; new teachers start with
+  `isVerifiedTeacher: false` and `teacherVerificationStatus: "PENDING"`. Only trusted
+  payment and teacher-approval backend paths update those protected fields.
+- `conversations/{conversationId}` stores `participants: [studentId, teacherId]`,
+  `studentId`, `teacherId`, participant display-name snapshots,
+  `studentPremiumAtStart`, `studentPremiumExpiresAt`, `teacherVerifiedAtStart`,
+  `teacherVerificationStatus`, `lastMessage`, `lastMessageAt`, per-user `unreadCount`,
+  `createdAt`, and `updatedAt`.
+- `conversations/{conversationId}/messages/{messageId}` stores `senderId`, `senderRole`,
+  `text`, and server-generated `createdAt`.
+
+The Android client reads conversations and messages in real time but sends no direct
+Firestore writes to chat collections. `startTeacherConversation`, `sendChatMessage`, and
+`markConversationRead` Cloud Functions validate account roles, teacher approval, and the
+student's active Premium expiry before writing. A server-side subscription lookup also
+keeps existing active subscriptions compatible when user Premium fields have not yet
+been populated. Firestore rules restrict reads to conversation participants and reject
+all direct chat writes. Only verified teachers are returned from the teacher directory;
+non-premium students are routed to the existing subscription/paywall screen.
+
 
 
 - **Auth**: Google sign-in, Phone/OTP, Email/password (PRD 8.1), with profile creation

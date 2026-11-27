@@ -127,7 +127,7 @@ export function TeachersPage() {
                   const targetId = t.id;
                   const currentStatus = String(t.verificationStatus || "PENDING").toUpperCase();
                   const isPending = currentStatus === "PENDING";
-                  const isApproved = currentStatus === "APPROVED";
+                  const isApproved = currentStatus === "APPROVED" || currentStatus === "VERIFIED";
 
                   return (
                     <Fragment key={targetId}>

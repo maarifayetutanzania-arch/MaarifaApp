@@ -13,8 +13,33 @@ service cloud.firestore {
     }
 
     function isVerifiedTeacher(teacherId) {
-      return exists(/databases/$(database)/documents/teachers/$(teacherId)) &&
-        get(/databases/$(database)/documents/teachers/$(teacherId)).data.verificationStatus in ['VERIFIED', 'APPROVED'];
+      return exists(/databases/$(database)/documents/users/$(teacherId)) &&
+        get(/databases/$(database)/documents/users/$(teacherId)).data.get('role', '') == 'TEACHER' &&
+        (
+          (
+            exists(/databases/$(database)/documents/teachers/$(teacherId)) &&
+            get(/databases/$(database)/documents/teachers/$(teacherId)).data.get('verificationStatus', '') in ['VERIFIED', 'APPROVED']
+          ) ||
+          (
+            !exists(/databases/$(database)/documents/teachers/$(teacherId)) &&
+            get(/databases/$(database)/documents/users/$(teacherId)).data.get('isVerifiedTeacher', false) == true &&
+            get(/databases/$(database)/documents/users/$(teacherId)).data.get('teacherVerificationStatus', '') in ['VERIFIED', 'APPROVED']
+          )
+        );
+    }
+
+    function canReadConversationData(conversation) {
+      return isSignedIn() &&
+        conversation.get('participants', []).hasAny([request.auth.uid]) &&
+        (
+          conversation.get('studentId', '') == request.auth.uid ||
+          isVerifiedTeacher(request.auth.uid)
+        );
+    }
+
+    function canReadConversation(conversationId) {
+      return exists(/databases/$(database)/documents/conversations/$(conversationId)) &&
+        canReadConversationData(get(/databases/$(database)/documents/conversations/$(conversationId)).data);
     }
 
     // Checking Admin without crashing if user doc missing
@@ -36,10 +61,22 @@ service cloud.firestore {
       allow read: if isAdmin() || isOwner(userId);
       allow create: if isOwner(userId)
                     && request.resource.data.role in ['STUDENT', 'TEACHER']
-                    && request.resource.data.status == 'ACTIVE';
+                    && request.resource.data.status == 'ACTIVE'
+                    && request.resource.data.get('isPremium', false) == false
+                    && request.resource.data.get('premiumExpiresAt', null) == null
+                    && request.resource.data.get('isVerifiedTeacher', false) == false
+                    && (
+                      (request.resource.data.role == 'TEACHER' &&
+                        request.resource.data.get('teacherVerificationStatus', 'PENDING') == 'PENDING') ||
+                      (request.resource.data.role == 'STUDENT' &&
+                        request.resource.data.get('teacherVerificationStatus', 'NOT_APPLICABLE') == 'NOT_APPLICABLE')
+                    );
       allow update: if isAdmin() || (
         isOwner(userId) &&
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'isAdmin', 'status']))
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'role', 'isAdmin', 'status', 'isPremium', 'premiumExpiresAt',
+          'isVerifiedTeacher', 'teacherVerificationStatus'
+        ]))
       );
       allow delete: if isAdmin();
     }
@@ -159,6 +196,18 @@ service cloud.firestore {
                     && request.resource.data.read is bool
                     && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
       allow create, delete: if isAdmin();
+    }
+
+    // Chat metadata and messages are created/updated only by callable functions.
+    // This keeps premium/verification checks and unread counters server-authoritative.
+    match /conversations/{conversationId} {
+      allow get, list: if canReadConversationData(resource.data);
+      allow create, update, delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if canReadConversation(conversationId);
+        allow create, update, delete: if false;
+      }
     }
   }
 }

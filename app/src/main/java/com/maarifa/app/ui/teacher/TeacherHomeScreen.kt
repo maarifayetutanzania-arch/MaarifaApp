@@ -1,5 +1,6 @@
 package com.maarifa.app.ui.teacher
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
@@ -41,11 +43,15 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.maarifa.app.ui.auth.AuthViewModel
+import com.maarifa.app.ui.chat.ChatScreen
+import com.maarifa.app.ui.chat.ConversationListScreen
 
 private sealed class TeacherTab(
     val route: String,
@@ -56,13 +62,15 @@ private sealed class TeacherTab(
     data object Upload : TeacherTab("teacher_tab_upload", "Upload", Icons.Default.PostAdd)
     data object Materials : TeacherTab("teacher_tab_materials", "Materials", Icons.Default.Folder)
     data object Earnings : TeacherTab("teacher_tab_earnings", "Earnings", Icons.Default.AccountBalanceWallet)
+    data object Chats : TeacherTab("teacher_tab_chats", "Chats", Icons.Default.Chat)
 }
 
 private val teacherTabs = listOf(
     TeacherTab.Dashboard,
     TeacherTab.Upload,
     TeacherTab.Materials,
-    TeacherTab.Earnings
+    TeacherTab.Earnings,
+    TeacherTab.Chats
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -226,6 +234,23 @@ fun TeacherHomeScreen(
             }
             composable(TeacherTab.Materials.route) { TeacherMaterialsScreen() }
             composable(TeacherTab.Earnings.route) { TeacherEarningsScreen() }
+            composable(TeacherTab.Chats.route) {
+                ConversationListScreen(
+                    onOpenConversation = { id ->
+                        innerNav.navigate("teacher_chat/${Uri.encode(id)}")
+                    }
+                )
+            }
+            composable(
+                "teacher_chat/{conversationId}",
+                arguments = listOf(navArgument("conversationId") { type = NavType.StringType })
+            ) { entry ->
+                ChatScreen(
+                    conversationId = entry.arguments?.getString("conversationId").orEmpty(),
+                    onBack = { innerNav.popBackStack() },
+                    onNeedsPremium = {}
+                )
+            }
         }
     }
 }

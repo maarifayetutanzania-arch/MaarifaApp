@@ -49,6 +49,10 @@ export const initiatePayment = functions.onCall(async (request) => {
   if (!request.auth || request.auth.uid !== data.userId) {
     throw new functions.HttpsError("permission-denied", "You can only start a payment for your own account.");
   }
+  const userSnap = await db.collection(COLLECTIONS.USERS).doc(data.userId).get();
+  if (!userSnap.exists || userSnap.data()?.role !== "STUDENT") {
+    throw new functions.HttpsError("permission-denied", "Premium subscriptions are available to student accounts only.");
+  }
   const durationDays = PLAN_DURATIONS_DAYS[data.planType];
   const amountTzs = PLAN_AMOUNTS_TZS[data.planType]; // server-computed — never trust a client-sent amount
   if (!durationDays || !amountTzs) {
@@ -148,6 +152,19 @@ export const paymentWebhook = functions.onRequest(async (req, res) => {
     verifiedAt: FieldValue.serverTimestamp(),
     provider: body.providerReference,
   });
+  const activeSubscriptions = await db.collection(COLLECTIONS.SUBSCRIPTIONS)
+    .where("userId", "==", sub.userId)
+    .where("status", "==", "ACTIVE")
+    .where("endDate", ">", new Date())
+    .get();
+  const premiumExpiresAt = activeSubscriptions.docs.reduce<Date | null>((latest, activeDoc) => {
+    const candidate = activeDoc.data().endDate?.toDate?.() as Date | undefined;
+    return candidate && (!latest || candidate > latest) ? candidate : latest;
+  }, null);
+  await db.collection(COLLECTIONS.USERS).doc(sub.userId).set({
+    isPremium: premiumExpiresAt !== null,
+    premiumExpiresAt,
+  }, { merge: true });
 
   await notifyUser(
     sub.userId,

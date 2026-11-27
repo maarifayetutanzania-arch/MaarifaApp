@@ -59,7 +59,6 @@ class AuthRepository(
     suspend fun registerWithEmail(email: String, password: String): Resource<String> = try {
         val result = authService.registerWithEmail(email, password)
         val uid = result.user?.uid.orEmpty()
-        sendEmailVerification()
         Resource.Success(uid)
     } catch (e: Exception) {
         Resource.Error(e.message ?: "Registration failed", e)
@@ -100,7 +99,15 @@ class AuthRepository(
             region = region,
             schoolName = schoolName.orEmpty(),
             formClass = if (role == UserRole.STUDENT) formClass.orEmpty() else "",
-            status = AccountStatus.ACTIVE.name
+            status = AccountStatus.ACTIVE.name,
+            isPremium = false,
+            premiumExpiresAt = null,
+            isVerifiedTeacher = false,
+            teacherVerificationStatus = if (role == UserRole.TEACHER) {
+                TeacherVerificationStatus.PENDING.name
+            } else {
+                "NOT_APPLICABLE"
+            }
         )
         // 1. Hifadhi User Profile
         firestore.collection(FirestorePaths.USERS).document(uid).set(user).await()
@@ -114,11 +121,14 @@ class AuthRepository(
                 "email" to email,
                 "phoneNumber" to phoneNumber,
                 "verificationStatus" to TeacherVerificationStatus.PENDING.name,
+                "subjectsTaught" to emptyList<String>(),
+                "experienceYears" to 0,
                 "verificationNotice" to "",
                 "totalUploads" to 0,
                 "totalReaders" to 0,
                 "engagementScore" to 0.0,
                 "earningsBalanceTzs" to 0,
+                "createdAt" to com.google.firebase.Timestamp.now(),
                 "updatedAt" to com.google.firebase.Timestamp.now()
             )
             firestore.collection(FirestorePaths.TEACHERS).document(uid).set(teacherMap).await()

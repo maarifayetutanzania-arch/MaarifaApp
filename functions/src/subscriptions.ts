@@ -23,6 +23,17 @@ export const expireSubscriptions = onSchedule(
 
     for (const doc of expiredSnap.docs) {
       const sub = doc.data();
+      const userRef = db.collection(COLLECTIONS.USERS).doc(sub.userId);
+      await db.runTransaction(async (transaction) => {
+        const userSnap = await transaction.get(userRef);
+        const premiumExpiresAt = userSnap.data()?.premiumExpiresAt?.toDate?.() as Date | undefined;
+        if (userSnap.exists && premiumExpiresAt && premiumExpiresAt <= now) {
+          transaction.update(userRef, {
+            isPremium: false,
+            premiumExpiresAt: null,
+          });
+        }
+      });
       await notifyUser(sub.userId, "SUBSCRIPTION_EXPIRY", "Your plan has expired", "Renew to keep accessing premium materials.");
     }
 

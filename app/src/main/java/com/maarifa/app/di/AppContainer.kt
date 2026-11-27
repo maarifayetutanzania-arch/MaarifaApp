@@ -3,6 +3,7 @@ package com.maarifa.app.di
 import android.content.Context
 import com.maarifa.app.data.remote.FirebaseAuthService
 import com.maarifa.app.data.repository.AuthRepository
+import com.maarifa.app.data.repository.ChatRepository
 import com.maarifa.app.data.repository.DownloadRepository
 import com.maarifa.app.data.repository.EngagementRepository
 import com.maarifa.app.data.repository.MaterialRepository
@@ -25,6 +26,7 @@ class AppContainer(context: Context) {
     val fileDownloadManager = FileDownloadManager(appContext)
 
     val authRepository = AuthRepository(authService)
+    val chatRepository = ChatRepository()
     val materialRepository = MaterialRepository()
     val subscriptionRepository = SubscriptionRepository()
     val paymentRepository = PaymentRepository()
