@@ -1,8 +1,6 @@
 package com.maarifa.app.ui.student
 
 import android.net.Uri
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -18,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -63,14 +60,10 @@ fun StudentHomeScreen(
     authViewModel: AuthViewModel
 ) {
     val innerNav = rememberNavController()
-
-    // Maarifa Brand Color
     val primaryGreen = Color(0xFF1E7F55)
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             val backStackEntry by innerNav.currentBackStackEntryAsState()
             val currentDestination = backStackEntry?.destination
@@ -100,36 +93,18 @@ fun StudentHomeScreen(
             )
         }
     ) { padding ->
-        // Bottom space so scrollable content can glide behind the floating glass pill
-        // while keeping bottom items reachable above it.
-        val bottomClearance = padding.calculateBottomPadding() + 76.dp
-        val contentPadding = PaddingValues(
-            top = padding.calculateTopPadding(),
-            bottom = bottomClearance
-        )
-
         NavHost(
             navController = innerNav,
             startDestination = StudentTab.Library.route,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = contentPadding.calculateTopPadding())
+            modifier = Modifier.padding(padding)
         ) {
             composable(StudentTab.Library.route) {
-                LibraryScreen(
-                    onOpenMaterial = { id -> innerNav.navigate("student_material/$id") },
-                    bottomPadding = bottomClearance
-                )
+                LibraryScreen(onOpenMaterial = { id -> innerNav.navigate("student_material/$id") })
             }
             composable(StudentTab.Downloads.route) {
-                DownloadsScreen(
-                    onOpen = { id -> innerNav.navigate("student_reader/$id") },
-                    bottomPadding = bottomClearance
-                )
+                DownloadsScreen(onOpen = { id -> innerNav.navigate("student_reader/$id") })
             }
-            composable(StudentTab.Subscription.route) {
-                SubscriptionScreen(bottomPadding = bottomClearance)
-            }
+            composable(StudentTab.Subscription.route) { SubscriptionScreen() }
             composable(StudentTab.Teachers.route) {
                 TeacherDirectoryScreen(
                     onOpenConversation = { id ->
@@ -156,10 +131,7 @@ fun StudentHomeScreen(
                 )
             }
             composable(StudentTab.Profile.route) {
-                StudentProfileScreen(
-                    onSignedOut = { authViewModel.signOut() },
-                    bottomPadding = bottomClearance
-                )
+                StudentProfileScreen(onSignedOut = { authViewModel.signOut() })
             }
             composable(
                 "student_material/{materialId}",
@@ -177,10 +149,7 @@ fun StudentHomeScreen(
                 arguments = listOf(navArgument("materialId") { type = NavType.StringType })
             ) { entry ->
                 val materialId = entry.arguments?.getString("materialId").orEmpty()
-                ReaderScreen(
-                    materialId = materialId,
-                    onBack = { innerNav.popBackStack() }
-                )
+                ReaderScreen(materialId = materialId, onBack = { innerNav.popBackStack() })
             }
         }
     }
