@@ -4,11 +4,8 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -87,9 +84,6 @@ fun TeacherHomeScreen(
     val darkGreen = Color(0xFF1B5E20)
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = {
@@ -205,36 +199,19 @@ fun TeacherHomeScreen(
             )
         }
     ) { padding ->
-        // Bottom space so scrollable content can glide behind the floating glass pill
-        // while keeping bottom items reachable above it.
-        val bottomClearance = padding.calculateBottomPadding() + 76.dp
-        val contentPadding = PaddingValues(
-            top = padding.calculateTopPadding(),
-            bottom = bottomClearance
-        )
-
         NavHost(
             navController = innerNav,
             startDestination = TeacherTab.Dashboard.route,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = contentPadding.calculateTopPadding())
+            modifier = Modifier.padding(padding)
         ) {
-            composable(TeacherTab.Dashboard.route) {
-                TeacherDashboardScreen(bottomPadding = bottomClearance)
-            }
+            composable(TeacherTab.Dashboard.route) { TeacherDashboardScreen() }
             composable(TeacherTab.Upload.route) {
-                UploadMaterialScreen(
-                    onUploaded = { innerNav.navigate(TeacherTab.Materials.route) },
-                    bottomPadding = bottomClearance
-                )
+                UploadMaterialScreen(onUploaded = {
+                    innerNav.navigate(TeacherTab.Materials.route)
+                })
             }
-            composable(TeacherTab.Materials.route) {
-                TeacherMaterialsScreen(bottomPadding = bottomClearance)
-            }
-            composable(TeacherTab.Earnings.route) {
-                TeacherEarningsScreen(bottomPadding = bottomClearance)
-            }
+            composable(TeacherTab.Materials.route) { TeacherMaterialsScreen() }
+            composable(TeacherTab.Earnings.route) { TeacherEarningsScreen() }
             composable(TeacherTab.Chats.route) {
                 ConversationListScreen(
                     onOpenConversation = { id ->
