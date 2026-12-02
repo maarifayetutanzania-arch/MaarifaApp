@@ -4,8 +4,11 @@ import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -14,19 +17,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PostAdd
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -37,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,11 +52,13 @@ import androidx.navigation.navArgument
 import com.maarifa.app.ui.auth.AuthViewModel
 import com.maarifa.app.ui.chat.ChatScreen
 import com.maarifa.app.ui.chat.ConversationListScreen
+import com.maarifa.app.ui.components.GlassNavItem
+import com.maarifa.app.ui.components.LiquidGlassBottomBar
 
 private sealed class TeacherTab(
     val route: String,
     val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector
+    val icon: ImageVector
 ) {
     data object Dashboard : TeacherTab("teacher_tab_dashboard", "Dashboard", Icons.Default.GridView)
     data object Upload : TeacherTab("teacher_tab_upload", "Upload", Icons.Default.PostAdd)
@@ -83,9 +85,11 @@ fun TeacherHomeScreen(
 
     val primaryGreen = Color(0xFF1E7F55)
     val darkGreen = Color(0xFF1B5E20)
-    val lightGreenIndicator = Color(0xFFE8F5E9)
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
                 title = {
@@ -174,66 +178,63 @@ fun TeacherHomeScreen(
         },
         bottomBar = {
             val backStackEntry by innerNav.currentBackStackEntryAsState()
-            val currentRoute = backStackEntry?.destination
-            Column {
-                HorizontalDivider(color = Color(0xFFF3F4F6), thickness = 1.dp)
-                NavigationBar(
-                    containerColor = Color.White,
-                    tonalElevation = 8.dp
-                ) {
-                    teacherTabs.forEach { tab ->
-                        val isSelected = currentRoute?.hierarchy?.any { it.route == tab.route } == true
+            val currentDestination = backStackEntry?.destination
+            val activeRoute = teacherTabs.firstOrNull { tab ->
+                currentDestination?.hierarchy?.any { it.route == tab.route } == true
+            }?.route
 
-                        NavigationBarItem(
-                            selected = isSelected,
-                            onClick = {
-                                innerNav.navigate(tab.route) {
-                                    popUpTo(innerNav.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                Icon(
-                                    imageVector = tab.icon,
-                                    contentDescription = tab.label
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = tab.label,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 12.sp
-                                )
-                            },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = primaryGreen,
-                                selectedTextColor = primaryGreen,
-                                indicatorColor = lightGreenIndicator,
-                                unselectedIconColor = Color(0xFF9CA3AF),
-                                unselectedTextColor = Color(0xFF9CA3AF)
-                            )
-                        )
+            LiquidGlassBottomBar(
+                items = teacherTabs.map { tab ->
+                    GlassNavItem(
+                        route = tab.route,
+                        label = tab.label,
+                        icon = tab.icon
+                    )
+                },
+                selectedRoute = activeRoute,
+                accentColor = primaryGreen,
+                onItemSelected = { route ->
+                    innerNav.navigate(route) {
+                        popUpTo(innerNav.graph.findStartDestination().id) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
                     }
                 }
-            }
+            )
         }
     ) { padding ->
+        // Bottom space so scrollable content can glide behind the floating glass pill
+        // while keeping bottom items reachable above it.
+        val bottomClearance = padding.calculateBottomPadding() + 76.dp
+        val contentPadding = PaddingValues(
+            top = padding.calculateTopPadding(),
+            bottom = bottomClearance
+        )
+
         NavHost(
             navController = innerNav,
             startDestination = TeacherTab.Dashboard.route,
-            modifier = Modifier.padding(padding)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = contentPadding.calculateTopPadding())
         ) {
-            composable(TeacherTab.Dashboard.route) { TeacherDashboardScreen() }
-            composable(TeacherTab.Upload.route) {
-                UploadMaterialScreen(onUploaded = {
-                    innerNav.navigate(TeacherTab.Materials.route)
-                })
+            composable(TeacherTab.Dashboard.route) {
+                TeacherDashboardScreen(bottomPadding = bottomClearance)
             }
-            composable(TeacherTab.Materials.route) { TeacherMaterialsScreen() }
-            composable(TeacherTab.Earnings.route) { TeacherEarningsScreen() }
+            composable(TeacherTab.Upload.route) {
+                UploadMaterialScreen(
+                    onUploaded = { innerNav.navigate(TeacherTab.Materials.route) },
+                    bottomPadding = bottomClearance
+                )
+            }
+            composable(TeacherTab.Materials.route) {
+                TeacherMaterialsScreen(bottomPadding = bottomClearance)
+            }
+            composable(TeacherTab.Earnings.route) {
+                TeacherEarningsScreen(bottomPadding = bottomClearance)
+            }
             composable(TeacherTab.Chats.route) {
                 ConversationListScreen(
                     onOpenConversation = { id ->
