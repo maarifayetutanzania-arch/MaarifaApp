@@ -20,6 +20,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Accept Android SDK Licenses
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
